@@ -1,0 +1,40 @@
+# Local secrets and production endpoints
+.env
+.env.*
+!.env.example
+config/production.json
+mobile/config/production.json
+backend/secrets/
+**/google-services.json
+**/GoogleService-Info.plist
+**/service-account*.json
+**/*.jks
+**/*.keystore
+
+# Node
+backend/node_modules/
+backend/dist/
+npm-debug.log*
+
+# Flutter / Dart
+mobile/.dart_tool/
+mobile/.packages
+mobile/.pub-cache/
+mobile/build/
+mobile/coverage/
+mobile/flutter_*.png
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/key.properties
+mobile/ios/Flutter/ephemeral/
+mobile/ios/Flutter/Generated.xcconfig
+mobile/ios/Flutter/flutter_export_environment.sh
+mobile/ios/ServiceDefinitions.json
+mobile/ios/Runner/GeneratedPluginRegistrant.*
+
+# Editor and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp

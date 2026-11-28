@@ -1,0 +1,36 @@
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - vang_viet_mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/vang_viet}
+      MONGODB_DB_NAME: vang_viet
+      INTERNAL_JOB_SECRET: ${INTERNAL_JOB_SECRET:-}
+      INSTALLATION_TOKEN_PEPPER: ${INSTALLATION_TOKEN_PEPPER:-}
+      ENABLE_DEMO_DATA: "false"
+      ENABLE_SCHEDULED_JOBS: ${ENABLE_SCHEDULED_JOBS:-false}
+      WORLD_GOLD_PROVIDER_ENABLED: ${WORLD_GOLD_PROVIDER_ENABLED:-false}
+      WORLD_GOLD_API_KEY: ${WORLD_GOLD_API_KEY:-}
+      WORLD_GOLD_REFRESH_MINUTES: ${WORLD_GOLD_REFRESH_MINUTES:-300}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+    ports:
+      - "3000:3000"
+
+volumes:
+  vang_viet_mongo:
