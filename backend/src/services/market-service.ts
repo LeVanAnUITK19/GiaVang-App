@@ -2,6 +2,7 @@ import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { GoldProductModel, LatestPriceModel, PriceHistoryModel, ProviderStatusModel, JobRunModel, DailyAggregateModel, type ProductDocument, type QuoteDocument } from '../models/index.js';
 import { goldApiProvider, type NormalizedQuote } from '../providers/goldapi.js';
+import { nhipSoGoldProvider } from '../providers/nhipso.js';
 import { cache } from '../utils/cache.js';
 
 function isStale(date?: Date | null): boolean {
@@ -26,14 +27,14 @@ export function quoteDto(quote: QuoteDocument) {
 }
 
 export const marketService = {
-  async collect(): Promise<{ collected: number; providers: string[] }> {
+  async collect(providerIds: string[] = []): Promise<{ collected: number; providers: string[] }> {
     const startedAt = new Date();
     const job = await JobRunModel.create({ jobName: 'collect-prices', status: 'running', startedAt });
     let collected = 0;
     const providers: string[] = [];
     const errors: string[] = [];
-    for (const provider of [goldApiProvider]) {
-      if (!provider.enabled) continue;
+    for (const provider of [goldApiProvider, nhipSoGoldProvider]) {
+      if (!provider.enabled || (providerIds.length > 0 && !providerIds.includes(provider.providerId))) continue;
       providers.push(provider.providerId);
       try {
         const quotes = await provider.fetchLatestPrices();
@@ -56,6 +57,8 @@ export const marketService = {
     const changeVnd = old?.spotPrice ? quote.spotPrice - old.spotPrice : undefined;
     const doc = await LatestPriceModel.create({
       productId: quote.productId,
+      ...(quote.buyPriceVndPerLuong === undefined ? {} : { buyPriceVndPerLuong: quote.buyPriceVndPerLuong }),
+      ...(quote.sellPriceVndPerLuong === undefined ? {} : { sellPriceVndPerLuong: quote.sellPriceVndPerLuong }),
       spotPrice: quote.spotPrice,
       currency: quote.currency,
       unit: quote.unit,
@@ -66,7 +69,17 @@ export const marketService = {
       region: quote.region,
       ...(changeVnd === undefined ? {} : { changeVnd }),
     });
-    await PriceHistoryModel.create({ productId: quote.productId, price: quote.spotPrice, currency: quote.currency, unit: quote.unit, sourceId: quote.sourceId, observedAt: quote.providerTimestamp ?? quote.collectedAt, granularity: 'raw' });
+    await PriceHistoryModel.create({
+      productId: quote.productId,
+      ...(quote.buyPriceVndPerLuong === undefined ? {} : { buyPriceVndPerLuong: quote.buyPriceVndPerLuong }),
+      ...(quote.sellPriceVndPerLuong === undefined ? {} : { sellPriceVndPerLuong: quote.sellPriceVndPerLuong }),
+      price: quote.spotPrice,
+      currency: quote.currency,
+      unit: quote.unit,
+      sourceId: quote.sourceId,
+      observedAt: quote.providerTimestamp ?? quote.collectedAt,
+      granularity: 'raw',
+    });
     cache.clear('prices');
     logger.info({ productId: quote.productId, sourceId: quote.sourceId, quoteId: doc.id }, 'Market price stored.');
   },

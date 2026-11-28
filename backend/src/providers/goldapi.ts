@@ -10,6 +10,8 @@ export type NormalizedQuote = {
   currency: string;
   unit: string;
   spotPrice: number;
+  buyPriceVndPerLuong?: number;
+  sellPriceVndPerLuong?: number;
   sourceId: string;
   sourceUrl: string;
   providerTimestamp?: Date;

@@ -19,7 +19,7 @@ Flutter (Android / iOS)
 
 ## Nguồn giá
 
-Adapter hiện có gọi GoldAPI.io `XAU/VND`, rồi lưu quote thế giới và lịch sử raw. Adapter đó không sinh giá mua/bán SJC. Catalog vàng nội địa và quote nội địa cần một nguồn có quyền sử dụng và adapter được bổ sung. Các màn hình lịch sử đọc API; khi không có snapshot thật, production hiển thị trạng thái trống.
+Backend có hai adapter giá tùy chọn: GoldAPI.io cho spot thế giới `XAU/VND` và Nhịp Số cho giá mua/bán vàng nội địa. Cả hai chỉ chạy khi có API key, bật provider và bật lịch thu thập; key chỉ nằm ở backend. Giá nội địa được chuẩn hóa về VND/lượng, ghi kèm nguồn và mốc cập nhật vào MongoDB. Lịch sử bắt đầu tích lũy từ lần thu thập đầu tiên, không có dữ liệu cũ để backfill. Khi chưa có snapshot thật, production hiển thị trạng thái trống.
 
 ## Bảo mật
 

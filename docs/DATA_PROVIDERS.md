@@ -2,8 +2,9 @@
 
 ## Trạng thái hiện tại
 
-- Adapter backend duy nhất là GoldAPI.io cho spot XAU/VND, dùng header `x-access-token` và chỉ chạy khi `WORLD_GOLD_PROVIDER_ENABLED=true` cùng `WORLD_GOLD_API_KEY`.
-- Giá vàng miếng/nhẫn nội địa cần một nhà cung cấp khác. Chưa có API SJC/DOJI/PNJ/BTMC được cấp quyền hoặc được kết nối; production không tạo báo giá nội địa giả.
+- Adapter GoldAPI.io cung cấp spot XAU/VND, dùng header `x-access-token` và chỉ chạy khi `WORLD_GOLD_PROVIDER_ENABLED=true` cùng `WORLD_GOLD_API_KEY`.
+- Đã có adapter Nhịp Số cho giá mua/bán nội địa. Adapter dùng Secret API key ở backend, tải danh mục loại vàng rồi đọc watchlist theo lô tối đa 6 loại để lưu báo giá vào MongoDB. Chỉ chạy khi `NIPHSO_GOLD_PROVIDER_ENABLED=true`, `NIPHSO_GOLD_API_KEY` hợp lệ và `ENABLE_SCHEDULED_JOBS=true`.
+- Tài liệu [API vàng](https://nhipso.vn/tai-lieu/api/gold) công bố 6 thương hiệu/24 loại vàng; [watchlist](https://nhipso.vn/tai-lieu/api/watchlist) nhận tối đa 6 mục mỗi lần gọi. Chu kỳ mặc định 30 phút tiêu thụ khoảng 5.880 request/tháng nếu lấy đủ 24 loại liên tục (ước tính gồm 4 lô mỗi chu kỳ và tải lại catalog 6 giờ/lần). [Gói Free](https://nhipso.vn/bang-gia) công bố 10.000 request/tháng dành cho cá nhân/thử nghiệm; xác nhận quyền hiển thị với nhà cung cấp trước khi phát hành app công khai.
 - Dữ liệu trong chế độ xem trước chỉ để kiểm tra giao diện và luôn được đánh dấu minh họa.
 
 GoldAPI công bố endpoint XAU/VND và giới hạn gói miễn phí 150 requests/tháng trên [trang API/pricing](https://www.goldapi.io/). Mặc định backend thu thập mỗi 300 phút, tương đương khoảng 145 lần trong 30 ngày cộng một lần khởi động. Điều khoản [GoldAPI Terms](https://www.goldapi.io/kb/tos) cho phép hiển thị trong ứng dụng người dùng theo license nhưng không cho bán lại/tái phân phối độc lập dữ liệu; chủ tài khoản cần xác nhận gói phù hợp trước khi phát hành.
@@ -12,10 +13,10 @@ GoldAPI công bố endpoint XAU/VND và giới hạn gói miễn phí 150 reques
 
 ## Kết nối nguồn nội địa
 
-1. Chọn nhà cung cấp có quyền dùng cho ứng dụng thương mại, khu vực, tần suất, lịch sử, cache và hiển thị nguồn rõ ràng.
-2. Viết adapter backend `src/providers`, xác thực schema/đơn vị/thời gian, đặt timeout, ghi lỗi an toàn, lưu health status.
-3. Upsert `gold_products`, lưu `latest_gold_prices` và `gold_price_history` có `sourceId`, URL nguồn và timestamp.
-4. Kiểm tra quote stale, thay đổi lớn bất thường và các trường giá dương trước khi cập nhật latest.
-5. Thử endpoint staging và công bố nguồn dữ liệu/chú thích trong app.
+1. Tạo Secret API key tại Nhịp Số và nhập key trong Render Dashboard dưới biến `NIPHSO_GOLD_API_KEY`; không đưa key vào Flutter hoặc Git.
+2. Sau khi xác nhận gói/điều khoản phù hợp, bật `NIPHSO_GOLD_PROVIDER_ENABLED=true` và `ENABLE_SCHEDULED_JOBS=true`. Chu kỳ mặc định là 30 phút.
+3. Adapter kiểm tra giá mua/bán dương, chuẩn hóa đơn vị về VND/lượng, giữ mốc cập nhật/nguồn và ghi giá mới cùng lịch sử vào MongoDB.
+4. Lịch sử được tích lũy từ lúc bật collector; biểu đồ không tự có dữ liệu cũ của nhà cung cấp.
+5. Kiểm tra `/api/v1/sources/status`, `/api/v1/gold/prices` và nguồn hiển thị trong app.
 
-Không đưa khóa provider vào Flutter. Liên hệ hỗ trợ trước khi bật giá production nếu license không cho phép hiển thị, cache hoặc biểu đồ lịch sử.
+Không đưa khóa provider vào Flutter. [Điều khoản Nhịp Số](https://nhipso.vn/dieu-khoan) yêu cầu giữ ghi nguồn khi hiển thị dữ liệu tổng hợp; nếu app được phát hành công khai, xác nhận gói và quyền sử dụng trước khi bật production.

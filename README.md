@@ -24,13 +24,13 @@ Trên Android Emulator, cấu hình phát triển dùng `10.0.2.2` để gọi m
 ## Cấu trúc
 
 - `mobile/`: Flutter, 5 tab chính, màn hình chi tiết, biểu đồ, tài sản/giao dịch, tiện ích, onboarding và lưu dữ liệu cục bộ.
-- `backend/`: Express/TypeScript, REST API `/api/v1`, OpenAPI `/api/docs`, MongoDB/Mongoose, bộ thu thập giá thế giới tùy chọn.
+- `backend/`: Express/TypeScript, REST API `/api/v1`, OpenAPI `/api/docs`, MongoDB/Mongoose, bộ thu thập giá vàng thế giới và nội địa tùy chọn.
 - `config/`: cấu hình `--dart-define-from-file` cho phát triển và mẫu production.
 - `docs/`: kiến trúc, dữ liệu, bảo mật, cấu hình dịch vụ và phát hành.
 
 ## Giá và dữ liệu
 
-Backend hiện có adapter GoldAPI.io cho giá vàng thế giới XAU/VND. Chưa tích hợp nhà cung cấp giá mua/bán vàng nội địa SJC/DOJI/PNJ/BTMC; không scraping trang web. Cần có hợp đồng/điều khoản tái hiển thị dữ liệu và adapter phù hợp trước khi bật bảng giá nội địa. Xem [docs/DATA_PROVIDERS.md](docs/DATA_PROVIDERS.md).
+Backend có adapter GoldAPI.io cho giá vàng thế giới XAU/VND và adapter tùy chọn Nhịp Số cho giá nội địa. Provider nội địa mặc định tắt; cần Secret API key, quyền hiển thị dữ liệu phù hợp và bật lịch thu thập ở backend trước khi có giá thật. Không scraping trang vàng. Xem [docs/DATA_PROVIDERS.md](docs/DATA_PROVIDERS.md).
 
 ## Lệnh kiểm tra và build
 
@@ -51,7 +51,7 @@ flutter build apk --debug --dart-define-from-file=../config/development.json
 
 1. Tạo MongoDB Atlas, cấp IP access list và điền URI vào secret `MONGODB_URI`.
 2. Deploy backend HTTPS, cấu hình `INTERNAL_JOB_SECRET`, `INSTALLATION_TOKEN_PEPPER`, CORS, email hỗ trợ và URL chính sách.
-3. Tích hợp nhà cung cấp giá nội địa có quyền sử dụng phù hợp. GoldAPI.io chỉ cung cấp spot XAU/VND, không phải bảng giá SJC.
+3. Xác nhận gói/quyền hiển thị của nguồn giá, thêm Secret API key vào Render và bật provider cùng lịch thu thập. GoldAPI.io cung cấp spot XAU/VND; Nhịp Số cung cấp giá mua/bán nội địa.
 4. Sao chép `config/production.example.json` thành `config/production.json`, thay URL API thật; tệp production đã được gitignore.
 5. Cấu hình Firebase, khóa ký Android, trang quyền riêng tư/điều khoản và hoàn tất các bước trong [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 

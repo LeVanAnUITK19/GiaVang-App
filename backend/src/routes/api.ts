@@ -6,6 +6,7 @@ import { logger } from '../config/logger.js';
 import { requireInstallation, requireInternalSecret, tokenHash } from '../middleware/auth.js';
 import { GoldProductModel, InstallationModel, LatestPriceModel, PriceAlertModel, PriceHistoryModel, ProviderStatusModel } from '../models/index.js';
 import { goldApiProvider } from '../providers/goldapi.js';
+import { nhipSoGoldProvider } from '../providers/nhipso.js';
 import { marketService, quoteDto } from '../services/market-service.js';
 import { failure, success } from '../utils/responses.js';
 
@@ -25,19 +26,21 @@ function parseRange(input: unknown) {
   return { value: { from, to, limit: parsed.data.limit } } as const;
 }
 
-api.get('/config', (_req, res) => success(res, { appName: 'Vàng Việt', apiVersion: 'v1', worldGoldProviderConfigured: env.WORLD_GOLD_PROVIDER_ENABLED && env.WORLD_GOLD_API_KEY.length > 0, domesticGoldProviderConfigured: false, demoDataEnabled: false, privacyPolicyUrl: env.PRIVACY_POLICY_URL || null, supportEmail: env.SUPPORT_EMAIL || null, disclaimer: 'Giá vàng tham khảo, có thể chậm hoặc khác với giá giao dịch thực tế.' }));
+api.get('/config', (_req, res) => success(res, { appName: 'Vàng Việt', apiVersion: 'v1', worldGoldProviderConfigured: env.WORLD_GOLD_PROVIDER_ENABLED && env.WORLD_GOLD_API_KEY.length > 0, domesticGoldProviderConfigured: nhipSoGoldProvider.enabled, demoDataEnabled: false, privacyPolicyUrl: env.PRIVACY_POLICY_URL || null, supportEmail: env.SUPPORT_EMAIL || null, disclaimer: 'Giá vàng tham khảo, có thể chậm hoặc khác với giá giao dịch thực tế.' }));
 
 api.get('/sources/status', async (_req, res) => {
   try {
     const stored = await marketService.providerStatuses() as Array<Record<string, unknown>>;
     const known = [...stored];
-    const provider = await goldApiProvider.healthCheck();
-    if (!known.some((item) => item.providerId === provider.providerId)) known.push({ providerId: provider.providerId, enabled: provider.enabled, status: provider.status, lastSuccessAt: null, lastFailureAt: null, lastErrorCode: null });
+    const providers = await Promise.all([goldApiProvider.healthCheck(), nhipSoGoldProvider.healthCheck()]);
+    for (const provider of providers) {
+      if (!known.some((item) => item.providerId === provider.providerId)) known.push({ providerId: provider.providerId, enabled: provider.enabled, status: provider.status, lastSuccessAt: null, lastFailureAt: null, lastErrorCode: null });
+    }
     for (const providerId of ['sjc-official', 'pnj', 'doji', 'btmc', 'phuquy', 'usd-vnd']) {
       if (!known.some((item) => item.providerId === providerId)) known.push({ providerId, enabled: false, status: 'disabled', lastSuccessAt: null, lastFailureAt: null, lastErrorCode: null });
     }
     success(res, known);
-  } catch { success(res, [{ providerId: goldApiProvider.providerId, enabled: goldApiProvider.enabled, status: goldApiProvider.enabled ? 'configured' : 'disabled' }]); }
+  } catch { success(res, [{ providerId: goldApiProvider.providerId, enabled: goldApiProvider.enabled, status: goldApiProvider.enabled ? 'configured' : 'disabled' }, { providerId: nhipSoGoldProvider.providerId, enabled: nhipSoGoldProvider.enabled, status: nhipSoGoldProvider.enabled ? 'configured' : 'disabled' }]); }
 });
 
 api.get('/market/overview', async (_req, res) => {
