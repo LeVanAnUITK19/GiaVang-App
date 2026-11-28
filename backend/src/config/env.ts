@@ -19,7 +19,7 @@ const schema = z.object({
   WORLD_GOLD_REFRESH_MINUTES: z.coerce.number().int().min(60).max(1440).default(300),
   NIPHSO_GOLD_PROVIDER_ENABLED: bool,
   NIPHSO_GOLD_API_KEY: z.string().default(''),
-  NIPHSO_GOLD_REFRESH_MINUTES: z.coerce.number().int().min(30).max(1440).default(30),
+  NIPHSO_GOLD_REFRESH_MINUTES: z.coerce.number().int().min(30).max(1440).default(60),
   CORS_ALLOWED_ORIGINS: z.string().default(''),
   PRIVACY_POLICY_URL: z.string().default(''),
   SUPPORT_EMAIL: z.string().default(''),

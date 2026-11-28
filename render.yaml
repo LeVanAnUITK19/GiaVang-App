@@ -35,7 +35,7 @@ services:
       - key: NIPHSO_GOLD_PROVIDER_ENABLED
         value: "false"
       - key: NIPHSO_GOLD_REFRESH_MINUTES
-        value: "30"
+        value: "60"
       - key: ENABLE_SCHEDULED_JOBS
         value: "false"
       - key: CORS_ALLOWED_ORIGINS

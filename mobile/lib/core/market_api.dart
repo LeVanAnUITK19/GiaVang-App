@@ -71,6 +71,7 @@ class MarketApi {
         final buy = _integer(price['buyPriceVndPerLuong']);
         final sell = _integer(price['sellPriceVndPerLuong']);
         if (buy == null || sell == null || buy <= 0 || sell <= 0) continue;
+        final updatedAt = price['providerTimestamp'] ?? price['collectedAt'];
         products.add(
           GoldProduct(
             id: product['productId'] as String? ?? '',
@@ -85,8 +86,8 @@ class MarketApi {
             currency: price['currency'] as String? ?? 'VND',
             unit: price['unit'] as String? ?? 'lượng',
             region: product['region'] as String? ?? 'national',
-            updatedAt: price['collectedAt'] is String
-                ? DateTime.tryParse(price['collectedAt'] as String)
+            updatedAt: updatedAt is String
+                ? DateTime.tryParse(updatedAt)
                 : null,
           ),
         );

@@ -30,7 +30,7 @@ Blueprint đánh dấu `MONGODB_URI` là secret cần nhập trong Render. Hai s
 | `WORLD_GOLD_API_KEY` | Chỉ thêm dưới dạng secret trong Dashboard khi bật provider |
 | `NIPHSO_GOLD_PROVIDER_ENABLED` | `false` cho đến khi xác nhận key/gói được phép dùng |
 | `NIPHSO_GOLD_API_KEY` | Secret key Nhịp Số; chỉ nhập trong Dashboard |
-| `NIPHSO_GOLD_REFRESH_MINUTES` | `30`; đủ 24 loại ước tính khoảng 5.880 API calls/tháng |
+| `NIPHSO_GOLD_REFRESH_MINUTES` | `60`; catalog hiện trả 42 loại, ước tính khoảng 5.160 API calls/tháng sau khi loại Kitco khỏi giá nội địa |
 | `CORS_ALLOWED_ORIGINS` | Để trống cho app Flutter native; nếu có web client, nhập đúng các HTTPS origin, phân cách bằng dấu phẩy |
 | `PRIVACY_POLICY_URL` | URL chính sách quyền riêng tư đã xuất bản; có thể bổ sung sau |
 | `SUPPORT_EMAIL` | Email hỗ trợ thật; có thể bổ sung sau |

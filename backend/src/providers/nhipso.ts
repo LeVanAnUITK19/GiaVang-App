@@ -28,6 +28,10 @@ function nonEmptyString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
+function normalizedText(value: string): string {
+  return value.toLocaleLowerCase('vi-VN').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
 function dataRows(value: unknown): unknown[] {
   const root = record(value);
   const data = root?.data;
@@ -93,7 +97,7 @@ function rowsFromWatchlist(value: unknown): Array<{ id: string; quote: JsonRecor
 
 function toVndPerLuong(value: unknown, unitLabel: string): number | undefined {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return undefined;
-  const unit = unitLabel.toLocaleLowerCase('vi-VN').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const unit = normalizedText(unitLabel);
   const multiplier = /(?:\/|per\s*)chi\b/.test(unit) ? 10
     : /(?:\/|per\s*)gram\b|(?:\/|per\s*)g\b/.test(unit) ? 37.5
     : 1;
@@ -121,24 +125,25 @@ function normalizedBrand(code: string, name: string): string {
 }
 
 function productCategory(name: string): string {
-  const normalized = name.toLocaleLowerCase('vi-VN');
-  return normalized.includes('nhẫn') || normalized.includes('ring')
+  const normalized = normalizedText(name);
+  return normalized.includes('nhan') || normalized.includes('ring')
     ? 'Vàng nhẫn 9999'
-    : normalized.includes('miếng') || normalized.includes('bar')
+    : normalized.includes('mieng') || normalized.includes('bar') || (normalized.includes('sjc') && !normalized.includes('nu trang'))
       ? 'Vàng miếng'
       : 'Vàng';
 }
 
 function productId(type: GoldType, name: string, brand: string): string {
-  const text = name.toLocaleLowerCase('vi-VN');
-  const isOneLuong = /(?:\b1\s*(?:l|luong|lượng)\b|1\s*(?:tael|oz))/.test(text);
+  const text = normalizedText(name);
+  const isOneLuong = /(?:^|[^a-z0-9])1\s*(?:luong|l|tael|oz)(?:$|[^a-z0-9])/.test(text);
+  const isOneChi = /(?:^|[^a-z0-9])1\s*chi(?:$|[^a-z0-9])/.test(text);
   const category = productCategory(name);
   if (brand === 'SJC' && isOneLuong && category === 'Vàng miếng') return 'sjc-bar';
-  if (brand === 'SJC' && isOneLuong && category === 'Vàng nhẫn 9999') return 'sjc-ring';
+  if (brand === 'SJC' && (isOneLuong || isOneChi) && category === 'Vàng nhẫn 9999') return 'sjc-ring';
   if (brand === 'DOJI' && isOneLuong && category === 'Vàng miếng') return 'doji-bar';
   if (brand === 'PNJ' && isOneLuong && category === 'Vàng miếng') return 'pnj-bar';
-  if (brand === 'BTMC' && isOneLuong && category === 'Vàng miếng') return 'btmc-bar';
-  if (brand === 'Phú Quý' && isOneLuong && category === 'Vàng nhẫn 9999') return 'phuquy-ring';
+  if (brand === 'BTMC' && (isOneLuong || text.includes('vrtl')) && category === 'Vàng miếng') return 'btmc-bar';
+  if (brand === 'Phú Quý' && category === 'Vàng nhẫn 9999') return 'phuquy-ring';
   const safeId = type.id.replace(/[^a-zA-Z0-9_-]/g, '-');
   return `nhipso-gold-${safeId}`;
 }
@@ -185,7 +190,8 @@ export class NhipSoGoldProvider {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12_000);
     try {
-      const types = await this.fetchTypes(controller.signal);
+      const types = (await this.fetchTypes(controller.signal))
+        .filter((type) => normalizedBrand(type.sourceCode, type.sourceName) !== 'Kitco');
       const typeById = new Map(types.map((type) => [type.id, type]));
       const quotes: NormalizedQuote[] = [];
       for (let index = 0; index < types.length; index += maxWatchlistItems) {
